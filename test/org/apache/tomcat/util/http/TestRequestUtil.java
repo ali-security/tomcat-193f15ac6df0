@@ -156,6 +156,74 @@ public class TestRequestUtil {
         doTestNormalize("/a/b/./", "/a/b/");
     }
 
+    @Test
+    public void testNormalize28() {
+        doTestNormalize("/a/b/./c/../d//e/", "/a/b/d/e/");
+    }
+
+    @Test
+    public void testNormalize29() {
+        doTestNormalize("/a//.//b/..//../c", "/c");
+    }
+
+    @Test
+    public void testNormalize30() {
+        doTestNormalize("a/./b/.", "/a/b");
+    }
+
+    @Test
+    public void testNormalize31() {
+        doTestNormalize("/a/b/../../..//c", null);
+    }
+
+    /*
+     * A long run of '/' must be normalized in linear rather than quadratic
+     * time.
+     */
+    @Test(timeout = 30000)
+    public void testNormalizeLongRunOfSlashes() {
+        StringBuilder input = new StringBuilder("/a");
+        for (int i = 0; i < 1000000; i++) {
+            input.append('/');
+        }
+        input.append('b');
+        doTestNormalize(input.toString(), "/a/b");
+    }
+
+    /*
+     * Many "/./" segments must be normalized in linear rather than quadratic
+     * time.
+     */
+    @Test(timeout = 30000)
+    public void testNormalizeManyDotSegments() {
+        StringBuilder input = new StringBuilder("/a");
+        for (int i = 0; i < 500000; i++) {
+            input.append("/.");
+        }
+        input.append("/b");
+        doTestNormalize(input.toString(), "/a/b");
+    }
+
+    /*
+     * Many "/../" segments must be normalized in linear rather than quadratic
+     * time.
+     */
+    @Test(timeout = 30000)
+    public void testNormalizeManyDotDotSegments() {
+        int count = 300000;
+        StringBuilder input = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            input.append("/a");
+        }
+        for (int i = 0; i < count; i++) {
+            input.append("/..");
+        }
+        String base = input.toString();
+        doTestNormalize(base + "/b", "/b");
+        // One more "/.." climbs out of the context
+        doTestNormalize(base + "/../b", null);
+    }
+
     private void doTestNormalize(String input, String expected) {
         Assert.assertEquals(expected,RequestUtil.normalize(input));
     }

@@ -905,6 +905,29 @@ public class TestRequest extends TomcatBaseTest {
     }
 
 
+    @Test
+    public void testGetContextPathMultiSegmentMultipleSlashes() {
+        doTestGetContextPath("/a/b", "/a///b/c", "/a///b");
+    }
+
+
+    /*
+     * A long run of '/' must not result in a candidate context path being
+     * tested for every '/' in the run.
+     */
+    @Test(timeout = 30000)
+    public void testGetContextPathLongRunOfSlashes() {
+        StringBuilder uri = new StringBuilder("/a");
+        for (int i = 0; i < 200000; i++) {
+            uri.append('/');
+        }
+        uri.append("../examples");
+        String expected = uri.toString();
+        uri.append("/async/async0");
+        doTestGetContextPath("/examples", uri.toString(), expected);
+    }
+
+
     /*
      * The context path is reached via a path that is normalized by the
      * container.
